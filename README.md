@@ -7,7 +7,7 @@ Integration für [Home Assistant](https://www.home-assistant.io/), die einen **M
 ## Voraussetzungen
 
 - Memolumen **3.0.0 oder neuer** auf dem Tablet
-- Home Assistant **2025.3** oder neuer, HACS
+- Home Assistant **2025.8** oder neuer, HACS
 - Adresse der Memolumen-Weboberfläche (z. B. `https://192.168.1.50:8443`) und der **API-Token** aus Memolumen (*Home Assistant → Steuerung per REST*)
 
 ## Installation
@@ -53,6 +53,8 @@ Die Werte werden beim Öffnen aus dem Rahmen gelesen und beim Speichern dorthin 
 ## Bewegungsmelder im Raum
 
 Unter **Einstellungen → Geräte & Dienste → Memolumen → Konfigurieren → Bewegungsmelder im Raum** wählst du einen oder mehrere Bewegungs- oder Präsenzmelder (Binärsensoren) aus dem Raum, in dem der Rahmen steht. Meldet einer Bewegung, wendet Memolumen die Regeln aus seinem Reiter *Bewegung* an: nachts bei Bewegung einschalten, wie lange an bleiben, tagsüber ausschalten, wenn längere Zeit keine Bewegung war. Die Kamera am Tablet muss dafür nicht eingeschaltet sein. Bleibt ein Melder auf „an“ (Präsenz), wird die Bewegung jede Minute erneut gemeldet. Die eigenen Entitäten des Rahmens werden nicht angeboten (keine Rückkopplung).
+
+Die Kopplung läuft im Hintergrund und hält den Start von Home Assistant nicht auf. Ist der Rahmen gerade nicht erreichbar, versucht es die Integration nach jeder erfolgreichen Statusabfrage (alle 10 Sekunden) und bei jeder Bewegung erneut, bis es klappt. Nach einem Ausfall des Rahmens koppelt sie von selbst neu. Steht ein Melder in diesem Moment auf „an“, wird die Bewegung sofort gemeldet. Im Protokoll erscheint pro Ausfall höchstens eine Warnung. Ist Memolumen zu alt, steht das einmal im Protokoll; nach dem Aktualisieren koppelt die Integration, sobald der Rahmen wieder erreichbar ist, spätestens nach dem Neuladen.
 
 Benötigt **Memolumen 3.0.0** oder neuer. Feld leeren oder Integration entfernen hebt die Kopplung in Memolumen wieder auf.
 
@@ -100,15 +102,19 @@ Damit Memolumen das Kamerabild abrufen kann, müssen in Memolumen unter *Home As
 
 ## Teststand
 
-**Noch nicht getestet:** echtes Klingeln über Sensor und Shelly-Webhook, Bewegungsmelder mit Memolumen 3.x, erneute Anmeldung bei geändertem Token.
+**Automatisch getestet** (mit einem nachgebildeten Rahmen, Home Assistant 2026.10 und 2026.12): Kopplung der Bewegungsmelder bei Verbindungsabbruch, Ausfall und Rückkehr des Rahmens, zu alter Memolumen-Version und falschem Token, Melden der Bewegung, Entladen, geänderte Optionen, erneute Anmeldung.
+
+**Noch nicht getestet:** Version 2.0.2 an einem echten Rahmen, echtes Klingeln über Sensor und Shelly-Webhook, erneute Anmeldung bei geändertem Token am echten Rahmen, Home Assistant 2025.8 bis 2026.9.
 
 ---
 
 ## English
 
-Home Assistant integration for the **Memolumen** picture frame app (requires Memolumen 3.0.0+). Install via HACS → Custom repositories → `https://github.com/rolhan95/memolumen-homeassistant` (type *Integration*), restart Home Assistant, then add the **Memolumen** integration with the frame address (e.g. `https://192.168.1.50:8443`) and the API token shown in Memolumen under *Home Assistant → Control via REST*. Operation & schedule: set mode (schedule / always on / motion only), time without motion, night behaviour and up to three periods directly in the options (requires Memolumen 3.0.0+). Motion: pair one or more motion/presence sensors of the room (requires Memolumen 3.0.0+); Memolumen then applies its motion rules without the tablet camera. Doorbell: in the integration options pick one or more trigger entities and/or a webhook (e.g. for a Shelly) and a camera – the frame then shows the camera when the doorbell rings (with a test button). Provides switches (screen, away mode, schedule), brightness, sensors, motion, buttons, a notify entity and the actions `memolumen.show_camera`, `memolumen.show_image`, `memolumen.notify`, `memolumen.dismiss`, `memolumen.display_on_for`.
+Home Assistant integration for the **Memolumen** picture frame app (requires Memolumen 3.0.0+ and Home Assistant 2025.8+). Install via HACS → Custom repositories → `https://github.com/rolhan95/memolumen-homeassistant` (type *Integration*), restart Home Assistant, then add the **Memolumen** integration with the frame address (e.g. `https://192.168.1.50:8443`) and the API token shown in Memolumen under *Home Assistant → Control via REST*. Operation & schedule: set mode (schedule / always on / motion only), time without motion, night behaviour and up to three periods directly in the options (requires Memolumen 3.0.0+). Motion: pair one or more motion/presence sensors of the room (requires Memolumen 3.0.0+); Memolumen then applies its motion rules without the tablet camera. Pairing runs in the background, is retried until it succeeds and is renewed after the frame was unreachable; a sensor that is on at that moment is reported immediately. Doorbell: in the integration options pick one or more trigger entities and/or a webhook (e.g. for a Shelly) and a camera – the frame then shows the camera when the doorbell rings (with a test button). Provides switches (screen, away mode, schedule), brightness, sensors, motion, buttons, a notify entity and the actions `memolumen.show_camera`, `memolumen.show_image`, `memolumen.notify`, `memolumen.dismiss`, `memolumen.display_on_for`.
 
-Not yet tested: a real doorbell ring via sensor and Shelly webhook, motion sensors with Memolumen 3.x, re-authentication after a changed token.
+Covered by automated tests (simulated frame, Home Assistant 2026.10 and 2026.12): pairing of motion sensors with dropped connections, outage and return of the frame, outdated Memolumen version and wrong token, motion reports, unloading, changed options, re-authentication.
+
+Not yet tested: version 2.0.2 with a real frame, a real doorbell ring via sensor and Shelly webhook, re-authentication after a changed token with a real frame, Home Assistant 2025.8 to 2026.9.
 
 ## Lizenz
 
