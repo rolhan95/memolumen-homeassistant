@@ -7,7 +7,7 @@ from typing import Any
 
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow, OptionsFlowWithReload
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.components import persistent_notification, webhook
 from homeassistant.core import callback
@@ -108,8 +108,9 @@ class MemolumenConfigFlow(ConfigFlow, domain=DOMAIN):
         )
 
 
-class MemolumenOptionsFlow(OptionsFlow):
-    """Optionen: Türklingel – Auslöser (Entitäten und/oder Webhook) und Kamera für die Einblendung am Rahmen."""
+class MemolumenOptionsFlow(OptionsFlowWithReload):
+    """Optionen: Türklingel – Auslöser (Entitäten und/oder Webhook) und Kamera für die Einblendung am Rahmen.
+    Geänderte Optionen übernimmt Home Assistant sofort durch Neuladen."""
 
     async def async_step_init(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
