@@ -4,7 +4,13 @@ from datetime import timedelta
 
 DOMAIN = "memolumen"
 
+# Zertifikat mit den bekannten Zertifizierungsstellen prüfen
 CONF_VERIFY_SSL = "verify_ssl"
+# Gemerkte Zertifizierungsstelle des Rahmens (PEM), gegen die geprüft wird. None = Prüfung bewusst ausgeschaltet;
+# fehlt der Eintrag (eingerichtet vor 2.1.0), wird sie beim nächsten Start gemerkt.
+CONF_CA_CERT = "ca_cert"
+# Kennung des Rahmens bei der Einrichtung; daraus entstehen Gerät und Entitäten
+CONF_DEVICE_ID = "device_id"
 
 SCAN_INTERVAL = timedelta(seconds=10)
 

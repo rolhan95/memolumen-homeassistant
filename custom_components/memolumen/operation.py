@@ -54,7 +54,8 @@ def defaults(state: dict[str, Any]) -> dict[str, Any]:
         mode = MODE_MOTION if idle > 0 else MODE_ALWAYS
     values: dict[str, Any] = {
         MODE: mode,
-        IDLE_OFF: idle if idle > 0 else 30,
+        # 0 = nie; nur bei „Immer an“ stattdessen 30 vorschlagen (Vorgabe für einen Wechsel auf „Nur bei Bewegung“)
+        IDLE_OFF: 30 if mode == MODE_ALWAYS else max(idle, 0),
         IDLE_MODE: mot.get("idleMode") or "blackout",
         WAKE_AT_NIGHT: bool(mot.get("wakeAtNight", True)),
         WAKE_DURATION: int(mot.get("wakeDurationMinutes") or 5),

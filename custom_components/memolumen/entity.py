@@ -2,11 +2,25 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
+from .connection import reported_device
 from .const import DOMAIN
 from .coordinator import MemolumenCoordinator
+
+
+def parse_time(value: Any) -> datetime | None:
+    """Zeitangabe des Rahmens lesen; alles andere ergibt None."""
+    try:
+        when = dt_util.parse_datetime(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    return when.replace(tzinfo=UTC) if when and when.tzinfo is None else when
 
 
 class MemolumenEntity(CoordinatorEntity[MemolumenCoordinator]):
@@ -14,16 +28,17 @@ class MemolumenEntity(CoordinatorEntity[MemolumenCoordinator]):
 
     def __init__(self, coordinator: MemolumenCoordinator, key: str) -> None:
         super().__init__(coordinator)
-        device = coordinator.data.get("device") or {}
-        device_id = device.get("id") or coordinator.config_entry.entry_id
+        device_id = coordinator.device_id
+        _, name = reported_device(coordinator.data)
+        version = coordinator.data.get("version")
         self._attr_unique_id = f"{device_id}_{key}"
         self._attr_translation_key = key
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
-            name=f"Memolumen {device.get('name') or ''}".strip(),
+            name=f"Memolumen {name}".strip(),
             manufacturer="Roland Hanz",
             model="Memolumen Bilderrahmen",
-            sw_version=coordinator.data.get("version"),
+            sw_version=version if isinstance(version, str) else None,
             configuration_url=coordinator.api.url + "/admin/",
         )
 

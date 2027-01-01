@@ -7,8 +7,30 @@
         "data": {
           "url": "Address",
           "token": "API token",
-          "verify_ssl": "Verify certificate (only with your own trusted certificate)"
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "url": "Preferably with https://. If the frame redirects an http address to HTTPS, the HTTPS address is used.",
+          "verify_ssl": "Recommended. Home Assistant then recognises the frame by its certificate and sends the API token only to it. Turn this off only if HTTPS is disabled on the frame or the certificate cannot be verified: someone in your home network could then read the token."
         }
+      },
+      "reconfigure": {
+        "title": "Change connection",
+        "description": "Address, API token and certificate check of this picture frame. Devices, entities and options are kept.",
+        "data": {
+          "url": "Address",
+          "token": "API token",
+          "verify_ssl": "Verify certificate"
+        },
+        "data_description": {
+          "url": "Preferably with https://. If the frame redirects an http address to HTTPS, the HTTPS address is used.",
+          "token": "Leave empty to keep the current token.",
+          "verify_ssl": "Recommended. Home Assistant then recognises the frame by its certificate and sends the API token only to it. Turn this off only if HTTPS is disabled on the frame or the certificate cannot be verified: someone in your home network could then read the token."
+        }
+      },
+      "certificate": {
+        "title": "Confirm the certificate of the frame",
+        "description": "The frame at {url} has its own certificate. Home Assistant remembers it and then accepts only this frame. The API token is sent only after you confirm.\n\nFingerprint (SHA-256):\n\n`{fingerprint}`\n\nTo be completely sure, compare it with the certificate on the tablet. The documentation of the integration explains how."
       },
       "reauth_confirm": {
         "title": "Renew API token",
@@ -16,15 +38,29 @@
         "data": {
           "token": "API token"
         }
+      },
+      "certificate_changed": {
+        "title": "The certificate of the frame has changed",
+        "description": "A device with a different certificate than before answers at {url}. This is normal if Memolumen or the tablet was set up again. **Otherwise do not confirm:** it could be another device posing as the frame.\n\nNew fingerprint (SHA-256):\n\n`{fingerprint}`\n\nSubmitting accepts the new certificate and sends the API token to this device."
+      },
+      "certificate_failed": {
+        "title": "The certificate of the frame cannot be verified",
+        "description": "The certificate at {url} does not match the remembered one, and the frame does not provide a new one to remember. Please check that the address is correct and that the certificate in Memolumen is valid. Submitting checks again.\n\nTo change the address or the certificate check: **Settings → Devices & services → Memolumen → ⋮ → Reconfigure**."
       }
     },
     "error": {
       "cannot_connect": "Memolumen cannot be reached at this address.",
-      "invalid_auth": "The API token is wrong."
+      "invalid_auth": "The API token is wrong.",
+      "invalid_url": "The address is invalid. Example: https://192.168.1.50:8443",
+      "https_required": "There is no encrypted connection at this address. Enable HTTPS in Memolumen and enter the https address, or turn off \"Verify certificate\".",
+      "certificate_invalid": "The certificate cannot be verified. If you use your own certificate in Memolumen, enter the address exactly as it appears in the certificate, or turn off \"Verify certificate\".",
+      "redirected": "The frame redirects to another address. Please enter the address the browser shows afterwards."
     },
     "abort": {
       "already_configured": "This picture frame is already set up.",
-      "reauth_successful": "The API token was updated."
+      "reauth_successful": "The sign-in was updated.",
+      "reconfigure_successful": "The connection was changed.",
+      "wrong_device": "Another picture frame that is already set up answers at this address. Nothing was changed."
     }
   },
   "entity": {
@@ -218,7 +254,7 @@
           "doorbell_subtitle": "Second line, e.g. the camera name.",
           "doorbell_cooldown": "Further triggers during this time are ignored (prevents repeats on a long press).",
           "doorbell_webhook": "Home Assistant provides an address; when a device in your home network calls it (GET or POST), the doorbell rings on the frame.",
-          "doorbell_webhook_id": "Any ID (letters, digits, - and _). To keep an existing Shelly setting, enter the previous ID here and disable the old automation first."
+          "doorbell_webhook_id": "Any ID (letters, digits, - and _). The ID is the only protection: anyone in your home network who knows or guesses it can ring. It is best to keep the suggested random ID. To keep an existing Shelly setting, enter the previous ID here and disable the old automation first."
         },
         "sections": {
           "operation": {
@@ -245,6 +281,7 @@
               "mode": "Schedule: on during the periods below. Always on: permanently on. Motion only: on with motion, off after the time without motion (needs a motion sensor or the camera).",
               "idle_off_minutes": "Required for \"Motion only\"; with \"Schedule\" the frame also turns off within the periods (0 = never).",
               "wake_at_night": "Only with \"Schedule\": motion outside the periods turns the frame on for the given duration.",
+              "night_mode": "In sleep mode and hibernation the frame cannot be reached: doorbell, messages and motion sensors only take effect once it is on again.",
               "block1_days": "Periods without weekdays are not used. Off time before on time = across midnight."
             }
           }

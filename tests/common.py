@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from homeassistant.const import CONF_TOKEN, CONF_URL
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
 try:
@@ -33,6 +34,12 @@ def make_entry(hass: HomeAssistant, frame: FakeFrame, sensors: list[str] | None 
     )
     entry.add_to_hass(hass)
     return entry
+
+
+def device_of(hass: HomeAssistant, unique_id: str = "rahmen1") -> dr.DeviceEntry:
+    """Gerät des Rahmens mit dieser Kennung."""
+    entry = hass.config_entries.async_entry_for_domain_unique_id(DOMAIN, unique_id)
+    return dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)[0]
 
 
 async def settle(hass: HomeAssistant) -> None:
