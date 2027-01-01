@@ -79,7 +79,16 @@ async def test_berechtigung_nur_fuer_einen_rahmen(hass, two):
     # Eine Kamera, die die Person nicht sehen darf, kommt auch nicht über den Rahmen zu ihr
     with pytest.raises(Unauthorized):
         await call(hass, "show_camera", {"device_id": devices["rahmen1"], "camera": "camera.tuer"}, user.id)
-    for url in ("/api/camera_proxy/camera.tuer", "http://ha/api/camera_proxy_stream/Camera%2Etuer", "/api/image_proxy/image.a"):
+    for url in (
+        "/api/camera_proxy/camera.tuer",
+        "http://ha/api/camera_proxy_stream/Camera%2Etuer",
+        "/api/image_proxy/image.a",
+        "/api/media_player_proxy/media_player.tv?token=x",
+        "/api//camera_proxy//camera.tuer",
+        "/api/camera_proxy/camera%252Etuer",
+        "https://localhost:8443/api/ha/camera/camera.tuer/snapshot",
+        "https://localhost:8443/api/ha/proxy?path=%2Fapi%2Fcamera_proxy%2Fcamera.tuer",
+    ):
         with pytest.raises(Unauthorized):
             await call(hass, "show_image", {"device_id": devices["rahmen1"], "url": url}, user.id)
     await call(hass, "show_image", {"device_id": devices["rahmen1"], "url": "/local/a.jpg"}, user.id)
@@ -107,10 +116,46 @@ async def test_geraet_doppelt_angegeben(hass, two):
 
 
 async def test_bildadresse(hass, two):
-    good = ["http://ha.local/a.jpg", "HTTPS://ha.local/a.jpg", "/api/camera_proxy/camera.tuer", "/local/a.jpg"]
+    good = [
+        "http://ha.local/a.jpg",
+        "HTTPS://ha.local/a.jpg",
+        "/api/camera_proxy/camera.tuer",
+        "/local/a.jpg",
+        "/local/.ordner/a..b.jpg?v=1.2",
+        "https://bilder.example/o/album%2Fbild%201.jpg?alt=media&sig=a%2Bb%3D",
+        "/local/100%25.jpg",
+        "/local/100%.jpg",
+    ]
     for url in good:
         await call(hass, "show_image", {"url": url})
     for url in ("//boese.example/a.jpg", "file:///c:/a.jpg", "javascript:x", "a.jpg", "", "http:///a.jpg"):
         with pytest.raises(vol.Invalid):
             await call(hass, "show_image", {"url": url})
-    assert [b["url"] for b in two[0].bodies(IMAGE)] == good
+    await call(hass, "show_image", {"url": "/local/b.jpg\n"})
+    assert [b["url"] for b in two[0].bodies(IMAGE)] == [*good, "/local/b.jpg"]
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "/api/camera_proxy/./camera.tuer",
+        "/api/x/../camera_proxy/camera.tuer",
+        "/local/../api/camera_proxy/camera.tuer",
+        "/api/camera_proxy/%2e/camera.tuer",
+        "/api/camera_proxy/%252e/camera.tuer",
+        "/api/x/.%2E/camera_proxy/camera.tuer",
+        "/api/camera_proxy\\camera.tuer",
+        "http://ha/api/camera_proxy/.\\camera.tuer",
+        "/api/camera_proxy/\tcamera.tuer",
+        "/api/camera_proxy/.\n/camera.tuer",
+        "https://localhost:8443/api/ha/proxy?path=/api/camera_proxy/./camera.tuer",
+        "/local/a.jpg/..",
+        "/local/%" + "25" * 2000 + "2e/a.jpg",
+    ],
+    ids=range(13),
+)
+async def test_mehrdeutige_bildadresse(hass, two, url):
+    """Der Rahmen löst solche Adressen anders auf, als sie dastehen – die Rechteprüfung liefe ins Leere."""
+    with pytest.raises(vol.Invalid):
+        await call(hass, "show_image", {"url": url})
+    assert two[0].count(IMAGE) == 0

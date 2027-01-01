@@ -133,8 +133,12 @@ ATTR_URL = "url"
 ATTR_CAMERA = "camera"
 ATTR_MINUTES = "minutes"
 
-# Bild einer Entität über die Schnittstelle von Home Assistant, z. B. /api/camera_proxy/camera.tuer
-_PROXY_ENTITY = re.compile(r"/api/(?:camera|image|media_player)_proxy(?:_stream)?/+(\w+\.\w+)", re.IGNORECASE)
+# Bild einer Entität über die Schnittstelle von Home Assistant (z. B. /api/camera_proxy/camera.tuer) oder des Rahmens
+_PROXY_ENTITY = re.compile(
+    r"/api/+(?:(?:camera|image|media_player)_proxy(?:_stream)?|ha/+camera)/+(\w+\.\w+)", re.IGNORECASE
+)
+# Schreibweisen, die der Rahmen anders liest, als sie dastehen: /./ und /../, Backslash, Steuerzeichen
+_AMBIGUOUS_URL = re.compile(r"/\.{1,2}(?=[/?#&]|$)|[\\\x00-\x1f\x7f]")
 
 _TARGET = {vol.Optional(ATTR_DEVICE_ID): vol.All(cv.ensure_list, [cv.string])}
 _OVERLAY = {
@@ -178,17 +182,28 @@ async def _check_permission(hass: HomeAssistant, call: ServiceCall, entries: lis
         if not entities or not all(user.permissions.check_entity(e, POLICY_CONTROL) for e in entities):
             raise Unauthorized(context=call.context, config_entry_id=entry.entry_id, permission=POLICY_CONTROL)
     # Was die Person in Home Assistant nicht sehen darf, kommt auch nicht über den Rahmen zu ihr
-    shown = _PROXY_ENTITY.findall(unquote(call.data.get(ATTR_URL, "")))
+    shown = _PROXY_ENTITY.findall(_decoded(call.data.get(ATTR_URL, "")))
     for entity_id in (call.data.get(ATTR_CAMERA), *shown):
         if entity_id and not user.permissions.check_entity(entity_id.lower(), POLICY_READ):
             raise Unauthorized(context=call.context, entity_id=entity_id, permission=POLICY_READ)
 
 
+def _decoded(url: str) -> str:
+    """Adresse ohne Prozent-Kodierung, auch wenn sie mehrfach kodiert ist."""
+    for _ in range(5):
+        if (plain := unquote(url)) == url:
+            return url
+        url = plain
+    raise vol.Invalid("Bildadresse ist zu oft kodiert")
+
+
 def _image_url(value: Any) -> str:
-    """Bildadresse: http(s)://… oder Pfad in Home Assistant."""
-    url = cv.string(value)
+    """Bildadresse: http(s)://… oder Pfad in Home Assistant, eindeutig geschrieben (sonst greift die Rechteprüfung nicht)."""
+    url = cv.string(value).strip()
     if not re.match(r"https?://[^/]|/(?!/)", url, re.IGNORECASE):
         raise vol.Invalid("Bildadresse muss mit http://, https:// oder / beginnen")
+    if _AMBIGUOUS_URL.search(_decoded(url)):
+        raise vol.Invalid("Bildadresse darf keine Abschnitte „.“ oder „..“, keinen Backslash und keine Steuerzeichen enthalten")
     return url
 
 
