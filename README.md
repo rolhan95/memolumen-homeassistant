@@ -16,7 +16,7 @@ Integration für [Home Assistant](https://www.home-assistant.io/), die einen **M
 2. `https://github.com/rolhan95/memolumen-homeassistant` eintragen, Typ **Integration**, hinzufügen.
 3. **Memolumen** in HACS suchen, herunterladen und Home Assistant neu starten.
 4. **Einstellungen → Geräte & Dienste → Integration hinzufügen → Memolumen**.
-5. Adresse und API-Token eintragen. „Zertifikat prüfen“ ausgeschaltet lassen, solange Memolumen seine eigene lokale Zertifizierungsstelle verwendet.
+5. Adresse und API-Token eintragen und **Zertifikat prüfen** eingeschaltet lassen. Hat der Rahmen ein eigenes Zertifikat (Normalfall), zeigt Home Assistant dessen Fingerabdruck zum Bestätigen und merkt es sich. Mehr dazu unter [Verbindung und Zertifikat](#verbindung-und-zertifikat).
 
 Ohne HACS: den Ordner `custom_components/memolumen` nach `config/custom_components/` in Home Assistant kopieren und Home Assistant neu starten.
 
@@ -35,6 +35,28 @@ Ohne HACS: den Ordner `custom_components/memolumen` nach `config/custom_componen
 
 **Aktionen:** `memolumen.show_camera` (Kamera einblenden), `memolumen.show_image` (Bild einblenden), `memolumen.notify` (Nachricht anzeigen), `memolumen.dismiss` (Einblendung schließen), `memolumen.display_on_for` (Bildschirm vorübergehend einschalten). Ohne Angabe eines Geräts gelten sie für alle Memolumen-Rahmen.
 
+Löst ein Benutzer ohne Administratorrechte eine Aktion aus, muss er die Entitäten des Rahmens bedienen dürfen, bei `memolumen.show_camera` auch die Kamera sehen. Automationen sind davon nicht betroffen. Ist einer von mehreren Rahmen nicht erreichbar, führen die übrigen die Aktion trotzdem aus.
+
+## Verbindung und Zertifikat
+
+Memolumen stellt sich bei der Installation ein eigenes Zertifikat aus. Ab Version 2.1.0 merkt sich die Integration dessen Zertifizierungsstelle und sendet den API-Token nur noch an diesen Rahmen.
+
+- **Schon eingerichtete Rahmen:** Das geschieht beim ersten Start nach dem Update von selbst, es ist nichts zu tun. Leitet der Rahmen eine eingetragene `http://`-Adresse auf HTTPS um, übernimmt die Integration die HTTPS-Adresse. Lässt sich die Verbindung nicht absichern (kein HTTPS oder eigenes Zertifikat in Memolumen), läuft der Rahmen wie bisher, und im Protokoll steht bei jedem Start eine Warnung.
+- **Zertifikat geändert:** Nach einer Neuinstallation von Memolumen oder des Tablets fragt Home Assistant nach, bevor es den Rahmen wieder annimmt. Hast du nichts neu installiert, nicht bestätigen: Dann antwortet unter der Adresse ein anderes Gerät.
+- **Adresse, Token oder Prüfung ändern:** *Einstellungen → Geräte & Dienste → Memolumen → ⋮ → Neu konfigurieren*. Geräte, Entitäten und Optionen bleiben erhalten.
+- **Eigenes Zertifikat in Memolumen:** Es wird mit den Zertifizierungsstellen geprüft, die Home Assistant kennt. Die Adresse muss so eingetragen sein, wie sie im Zertifikat steht.
+- **Ohne HTTPS:** Ist HTTPS im Rahmen ausgeschaltet, `http://…` eintragen und **Zertifikat prüfen** ausschalten. Der API-Token geht dann unverschlüsselt durchs Heimnetz.
+
+**Fingerabdruck vergleichen:** Am Tablet im Browser `https://localhost:8443/memolumen-ca.crt` herunterladen und in PowerShell im Ordner *Downloads* ausführen:
+
+```powershell
+certutil -dump memolumen-ca.crt | Select-String "Zertifikathash\(sha256\)|Cert Hash\(sha256\)"
+```
+
+Die Zeichenfolge muss mit der in Home Assistant übereinstimmen (ohne Doppelpunkte, Groß- und Kleinschreibung egal).
+
+Gerät und Entitäten behalten ihre Kennung, auch wenn das Tablet umbenannt wird.
+
 ## Betrieb & Zeitplan
 
 Im aufklappbaren Bereich **Betrieb & Zeitplan** der Optionen legst du fest, wann der Rahmen an ist – ohne eigene Automation, Memolumen setzt es selbst um:
@@ -45,7 +67,7 @@ Im aufklappbaren Bereich **Betrieb & Zeitplan** der Optionen legst du fest, wann
 | Ausschalten ohne Bewegung nach | z. B. 30 min; bei „Nur bei Bewegung“ Pflicht, bei „Zeitplan“ optional (0 = nie) |
 | Art des Ausschaltens | schwarzer Bildschirm oder Display aus |
 | Nachts bei Bewegung einschalten / Dauer | nur bei „Zeitplan“: Bewegung außerhalb der Zeiträume schaltet vorübergehend ein |
-| Verhalten außerhalb des Zeitplans | schwarzer Bildschirm, Display aus, Energiesparmodus, Ruhezustand |
+| Verhalten außerhalb des Zeitplans | schwarzer Bildschirm, Display aus, Energiesparmodus, Ruhezustand (in den beiden letzten ist der Rahmen nicht erreichbar, auch nicht für Türklingel und Bewegungsmelder) |
 | Zeitraum 1–3 | Wochentage sowie Ein- und Ausschaltzeit; über Mitternacht möglich |
 
 Die Werte werden beim Öffnen aus dem Rahmen gelesen und beim Speichern dorthin übertragen. Für „Nur bei Bewegung“ braucht es einen gekoppelten Bewegungsmelder (unten) oder die Kamera am Tablet. Der Bereich erscheint ab **Memolumen 3.0.0**. Der Schalter „Zeitplan“ am Gerät schaltet den Zeitplan weiterhin direkt ein und aus.
@@ -80,7 +102,7 @@ Alternativ oder zusätzlich zu den Entitäten kann ein Gerät im Heimnetz die Kl
    - **Shelly Plus/Pro/Gen3/Gen4:** Weboberfläche → Actions → neue Aktion → Auslöser „Input toggled on“ bzw. „Button push“ → Webhook/URL aufrufen.
    - **Shelly Gen1:** Settings → I/O URL actions → „Button switched ON url“ bzw. „Button short press url“.
 
-Der Webhook nimmt GET und POST an, nur aus dem Heimnetz, und beachtet die Sperrzeit. Ist im Shelly schon eine Webhook-Adresse aus einer eigenen Automation eingetragen, kannst du deren ID übernehmen – die Automation vorher deaktivieren, sonst meldet der Dialog „Webhook-ID wird schon verwendet“.
+Der Webhook nimmt GET und POST an, nur aus dem Heimnetz, und beachtet die Sperrzeit. Die ID ist sein einziger Schutz: Wer sie kennt oder errät, kann klingeln. Am besten die vorgeschlagene zufällige ID behalten. Ist im Shelly schon eine Webhook-Adresse aus einer eigenen Automation eingetragen, kannst du deren ID übernehmen – die Automation vorher deaktivieren, sonst meldet der Dialog „Webhook-ID wird schon verwendet“.
 
 Danach erscheint am Gerät die Taste **Türklingel testen**. Wechsel von „nicht verfügbar“ (z. B. nach einem Neustart des Klingelmoduls) lösen nicht aus. Eine eigene Automation für die Klingel ist damit nicht mehr nötig – nutzt du schon eine, eine von beiden abschalten, sonst wird die Kamera doppelt angefordert.
 
@@ -102,9 +124,9 @@ Damit Memolumen das Kamerabild abrufen kann, müssen in Memolumen unter *Home As
 
 ## Teststand
 
-**Automatisch getestet** (mit einem nachgebildeten Rahmen, Home Assistant 2026.10 und 2026.12): Kopplung der Bewegungsmelder bei Verbindungsabbruch, Ausfall und Rückkehr des Rahmens, zu alter Memolumen-Version und falschem Token, Melden der Bewegung, Entladen, geänderte Optionen, erneute Anmeldung.
+**Automatisch getestet** (mit einem nachgebildeten Rahmen, Home Assistant 2026.10 und 2026.12): Kopplung der Bewegungsmelder bei Verbindungsabbruch, Ausfall und Rückkehr des Rahmens, zu alter Memolumen-Version und falschem Token, Melden der Bewegung, Entladen, geänderte Optionen, erneute Anmeldung, Zertifikatsprüfung beim Einrichten, Absichern schon eingerichteter Rahmen, gewechseltes Zertifikat, Neu konfigurieren, Berechtigungen der Aktionen.
 
-**Noch nicht getestet:** Version 2.0.2 an einem echten Rahmen, echtes Klingeln über Sensor und Shelly-Webhook, erneute Anmeldung bei geändertem Token am echten Rahmen, Home Assistant 2025.8 bis 2026.9.
+**Noch nicht getestet:** Version 2.1.0 an einem echten Rahmen, echtes Klingeln über Sensor und Shelly-Webhook, erneute Anmeldung bei geändertem Token am echten Rahmen, Home Assistant 2025.8 bis 2026.9.
 
 ---
 
@@ -112,9 +134,11 @@ Damit Memolumen das Kamerabild abrufen kann, müssen in Memolumen unter *Home As
 
 Home Assistant integration for the **Memolumen** picture frame app (requires Memolumen 3.0.0+ and Home Assistant 2025.8+). Install via HACS → Custom repositories → `https://github.com/rolhan95/memolumen-homeassistant` (type *Integration*), restart Home Assistant, then add the **Memolumen** integration with the frame address (e.g. `https://192.168.1.50:8443`) and the API token shown in Memolumen under *Home Assistant → Control via REST*. Operation & schedule: set mode (schedule / always on / motion only), time without motion, night behaviour and up to three periods directly in the options (requires Memolumen 3.0.0+). Motion: pair one or more motion/presence sensors of the room (requires Memolumen 3.0.0+); Memolumen then applies its motion rules without the tablet camera. Pairing runs in the background, is retried until it succeeds and is renewed after the frame was unreachable; a sensor that is on at that moment is reported immediately. Doorbell: in the integration options pick one or more trigger entities and/or a webhook (e.g. for a Shelly) and a camera – the frame then shows the camera when the doorbell rings (with a test button). Provides switches (screen, away mode, schedule), brightness, sensors, motion, buttons, a notify entity and the actions `memolumen.show_camera`, `memolumen.show_image`, `memolumen.notify`, `memolumen.dismiss`, `memolumen.display_on_for`.
 
-Covered by automated tests (simulated frame, Home Assistant 2026.10 and 2026.12): pairing of motion sensors with dropped connections, outage and return of the frame, outdated Memolumen version and wrong token, motion reports, unloading, changed options, re-authentication.
+Certificate: keep *Verify certificate* turned on. Memolumen normally has its own certificate; Home Assistant shows its fingerprint for confirmation, remembers it and then sends the API token only to this frame. Frames that were set up before version 2.1.0 are secured automatically at the first start after the update. If the certificate changes later (Memolumen or the tablet reinstalled), Home Assistant asks first. Change address, token or certificate check under *Settings → Devices & services → Memolumen → ⋮ → Reconfigure*.
 
-Not yet tested: version 2.0.2 with a real frame, a real doorbell ring via sensor and Shelly webhook, re-authentication after a changed token with a real frame, Home Assistant 2025.8 to 2026.9.
+Covered by automated tests (simulated frame, Home Assistant 2026.10 and 2026.12): pairing of motion sensors with dropped connections, outage and return of the frame, outdated Memolumen version and wrong token, motion reports, unloading, changed options, re-authentication, certificate check during setup, securing frames that were set up earlier, changed certificate, reconfiguration, permissions of the actions.
+
+Not yet tested: version 2.1.0 with a real frame, a real doorbell ring via sensor and Shelly webhook, re-authentication after a changed token with a real frame, Home Assistant 2025.8 to 2026.9.
 
 ## Lizenz
 

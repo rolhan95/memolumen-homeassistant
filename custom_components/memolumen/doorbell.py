@@ -78,7 +78,7 @@ class Doorbell:
         self.subtitle = options.get(CONF_DOORBELL_SUBTITLE, "") or ""
         self.cooldown = int(options.get(CONF_DOORBELL_COOLDOWN, DEFAULT_DOORBELL_COOLDOWN))
         self.webhook_id: str | None = (options.get(CONF_DOORBELL_WEBHOOK_ID) or None) if options.get(CONF_DOORBELL_WEBHOOK) else None
-        self._last = 0.0
+        self._last = float("-inf")  # noch nie; 0.0 würde kurz nach dem Start des Rechners als Sperrzeit zählen
         self.last_ring: float | None = None
 
     @property
@@ -101,11 +101,12 @@ class Doorbell:
                 )
                 hook_id = self.webhook_id
                 unsubs.append(lambda: webhook.async_unregister(self.hass, hook_id))
-                _LOGGER.debug("Memolumen-Türklingel: Webhook %s aktiv", hook_id)
+                # Die ID nicht protokollieren: Wer sie kennt, kann klingeln
+                _LOGGER.debug("Memolumen-Türklingel: Webhook von %s aktiv", self.name)
             except ValueError:
                 _LOGGER.error(
-                    "Memolumen: Webhook-ID %s ist schon belegt (z. B. von einer Automation) – Türklingel per Webhook inaktiv",
-                    self.webhook_id,
+                    "Memolumen: Webhook-ID von %s ist schon belegt (z. B. von einer Automation) – Türklingel per Webhook inaktiv",
+                    self.name,
                 )
         if not unsubs:
             return None

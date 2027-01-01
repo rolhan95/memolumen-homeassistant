@@ -7,8 +7,30 @@
         "data": {
           "url": "Adresse",
           "token": "API-Token",
-          "verify_ssl": "Zertifikat prüfen (nur bei eigenem, vertrauenswürdigem Zertifikat)"
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Am besten mit https://. Leitet der Rahmen eine http-Adresse auf HTTPS um, wird die HTTPS-Adresse übernommen.",
+          "verify_ssl": "Empfohlen. Home Assistant erkennt den Rahmen dann an seinem Zertifikat und sendet den API-Token nur an ihn. Nur ausschalten, wenn im Rahmen HTTPS ausgeschaltet ist oder sich das Zertifikat nicht prüfen lässt: Dann kann jemand im Heimnetz den Token mitlesen."
         }
+      },
+      "reconfigure": {
+        "title": "Verbindung ändern",
+        "description": "Adresse, API-Token und Zertifikatsprüfung dieses Bilderrahmens. Geräte, Entitäten und Optionen bleiben erhalten.",
+        "data": {
+          "url": "Adresse",
+          "token": "API-Token",
+          "verify_ssl": "Zertifikat prüfen"
+        },
+        "data_description": {
+          "url": "Am besten mit https://. Leitet der Rahmen eine http-Adresse auf HTTPS um, wird die HTTPS-Adresse übernommen.",
+          "token": "Leer lassen, um den bisherigen Token zu behalten.",
+          "verify_ssl": "Empfohlen. Home Assistant erkennt den Rahmen dann an seinem Zertifikat und sendet den API-Token nur an ihn. Nur ausschalten, wenn im Rahmen HTTPS ausgeschaltet ist oder sich das Zertifikat nicht prüfen lässt: Dann kann jemand im Heimnetz den Token mitlesen."
+        }
+      },
+      "certificate": {
+        "title": "Zertifikat des Rahmens bestätigen",
+        "description": "Der Rahmen unter {url} hat ein eigenes Zertifikat. Home Assistant merkt es sich und nimmt danach nur noch diesen Rahmen an. Der API-Token wird erst nach dem Bestätigen gesendet.\n\nFingerabdruck (SHA-256):\n\n`{fingerprint}`\n\nWer ganz sichergehen will, vergleicht ihn mit dem Zertifikat auf dem Tablet. Wie das geht, steht in der Dokumentation der Integration."
       },
       "reauth_confirm": {
         "title": "API-Token erneuern",
@@ -16,15 +38,29 @@
         "data": {
           "token": "API-Token"
         }
+      },
+      "certificate_changed": {
+        "title": "Zertifikat des Rahmens hat sich geändert",
+        "description": "Unter {url} antwortet ein Gerät mit einem anderen Zertifikat als bisher. Das ist normal, wenn Memolumen oder das Tablet neu eingerichtet wurde. **Sonst nicht bestätigen:** Es könnte ein anderes Gerät sein, das sich als Rahmen ausgibt.\n\nNeuer Fingerabdruck (SHA-256):\n\n`{fingerprint}`\n\nMit dem Absenden gilt das neue Zertifikat, und der API-Token wird an dieses Gerät gesendet."
+      },
+      "certificate_failed": {
+        "title": "Zertifikat des Rahmens lässt sich nicht prüfen",
+        "description": "Das Zertifikat unter {url} passt nicht zu dem gemerkten, und der Rahmen stellt kein neues zum Merken bereit. Bitte prüfen, ob die Adresse stimmt und ob das Zertifikat in Memolumen gültig ist. Absenden prüft erneut.\n\nAdresse oder Zertifikatsprüfung ändern: **Einstellungen → Geräte & Dienste → Memolumen → ⋮ → Neu konfigurieren**."
       }
     },
     "error": {
       "cannot_connect": "Memolumen ist unter dieser Adresse nicht erreichbar.",
-      "invalid_auth": "Der API-Token ist falsch."
+      "invalid_auth": "Der API-Token ist falsch.",
+      "invalid_url": "Die Adresse ist ungültig. Beispiel: https://192.168.1.50:8443",
+      "https_required": "Unter dieser Adresse gibt es keine verschlüsselte Verbindung. HTTPS in Memolumen einschalten und die https-Adresse eintragen, oder „Zertifikat prüfen“ ausschalten.",
+      "certificate_invalid": "Das Zertifikat lässt sich nicht prüfen. Bei einem eigenen Zertifikat in Memolumen die Adresse so eintragen, wie sie im Zertifikat steht, oder „Zertifikat prüfen“ ausschalten.",
+      "redirected": "Der Rahmen leitet auf eine andere Adresse um. Bitte die Adresse eintragen, die der Browser danach anzeigt."
     },
     "abort": {
       "already_configured": "Dieser Bilderrahmen ist bereits eingerichtet.",
-      "reauth_successful": "Der API-Token wurde aktualisiert."
+      "reauth_successful": "Die Anmeldung wurde aktualisiert.",
+      "reconfigure_successful": "Die Verbindung wurde geändert.",
+      "wrong_device": "Unter dieser Adresse antwortet ein anderer Bilderrahmen, der schon eingerichtet ist. Es wurde nichts geändert."
     }
   },
   "entity": {
@@ -218,7 +254,7 @@
           "doorbell_subtitle": "Zweite Zeile, z. B. der Kameraname.",
           "doorbell_cooldown": "Weitere Auslösungen in dieser Zeit werden ignoriert (gegen Mehrfachauslösung bei langem Drücken).",
           "doorbell_webhook": "Home Assistant stellt eine Adresse bereit; ruft ein Gerät im Heimnetz sie auf (GET oder POST), klingelt es am Rahmen.",
-          "doorbell_webhook_id": "Frei wählbar (Buchstaben, Ziffern, - und _). Um eine bestehende Shelly-Einstellung weiterzuverwenden, hier die bisherige ID eintragen und die alte Automation vorher deaktivieren."
+          "doorbell_webhook_id": "Frei wählbar (Buchstaben, Ziffern, - und _). Die ID ist der einzige Schutz: Wer sie kennt oder errät und im Heimnetz ist, kann klingeln. Am besten die vorgeschlagene zufällige ID behalten. Um eine bestehende Shelly-Einstellung weiterzuverwenden, hier die bisherige ID eintragen und die alte Automation vorher deaktivieren."
         },
         "sections": {
           "operation": {
@@ -245,6 +281,7 @@
               "mode": "Zeitplan: an in den Zeiträumen unten. Immer an: dauerhaft an. Nur bei Bewegung: an bei Bewegung, aus nach der Zeit ohne Bewegung (braucht einen Bewegungsmelder oder die Kamera).",
               "idle_off_minutes": "Bei „Nur bei Bewegung“ Pflicht; bei „Zeitplan“ schaltet der Rahmen auch innerhalb der Zeiträume ab (0 = nie).",
               "wake_at_night": "Nur bei „Zeitplan“: Bewegung außerhalb der Zeiträume schaltet für die angegebene Dauer ein.",
+              "night_mode": "Im Energiesparmodus und im Ruhezustand ist der Rahmen nicht erreichbar: Türklingel, Nachrichten und Bewegungsmelder wirken dann erst, wenn er wieder eingeschaltet ist.",
               "block1_days": "Zeiträume ohne Wochentage werden nicht verwendet. Ausschaltzeit vor der Einschaltzeit = über Mitternacht."
             }
           }
