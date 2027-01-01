@@ -10,14 +10,9 @@ from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, Sen
 from homeassistant.const import LIGHT_LUX, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.util import dt as dt_util
 
 from . import MemolumenConfigEntry
-from .entity import MemolumenEntity
-
-
-def _ts(value: Any):
-    return dt_util.parse_datetime(value) if isinstance(value, str) and value else None
+from .entity import MemolumenEntity, parse_time
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -36,7 +31,7 @@ SENSORS = (
     ),
     MemolumenSensorDescription(
         key="next_on", device_class=SensorDeviceClass.TIMESTAMP, icon="mdi:monitor-shimmer",
-        value=lambda d: _ts(d.get("nextOn")),
+        value=lambda d: parse_time(d.get("nextOn")),
     ),
     MemolumenSensorDescription(
         key="version", icon="mdi:information-outline", entity_category=EntityCategory.DIAGNOSTIC,

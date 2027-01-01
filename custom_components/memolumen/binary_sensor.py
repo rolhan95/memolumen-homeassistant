@@ -9,7 +9,7 @@ from homeassistant.util import dt as dt_util
 
 from . import MemolumenConfigEntry
 from .const import MOTION_HOLD_SECONDS
-from .entity import MemolumenEntity
+from .entity import MemolumenEntity, parse_time
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: MemolumenConfigEntry, async_add_entities: AddConfigEntryEntitiesCallback) -> None:
@@ -25,10 +25,10 @@ class MemolumenMotion(MemolumenEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        last = self.coordinator.data.get("lastMotion")
-        when = dt_util.parse_datetime(last) if isinstance(last, str) else None
+        when = parse_time(self.coordinator.data.get("lastMotion"))
         return bool(when and (dt_util.utcnow() - when).total_seconds() < MOTION_HOLD_SECONDS)
 
     @property
     def extra_state_attributes(self):
-        return {"last_motion": self.coordinator.data.get("lastMotion")}
+        last = self.coordinator.data.get("lastMotion")
+        return {"last_motion": last if parse_time(last) else None}
