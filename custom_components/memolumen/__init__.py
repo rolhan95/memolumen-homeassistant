@@ -62,17 +62,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: MemolumenConfigEntry) ->
     unsub = doorbell.start()
     if unsub:
         entry.async_on_unload(unsub)
-    # Bewegungsmelder im Raum koppeln (oder Kopplung aufheben, wenn keiner gewählt ist)
-    unsub_motion = await RoomMotion(hass, api, entry.options.get(CONF_MOTION_SENSORS) or []).async_start()
-    if unsub_motion:
-        entry.async_on_unload(unsub_motion)
-    # Geänderte Optionen sofort übernehmen
-    entry.async_on_unload(entry.add_update_listener(_options_updated))
+    # Bewegungsmelder im Raum koppeln (oder Kopplung aufheben, wenn keiner gewählt ist) – läuft im Hintergrund
+    entry.async_on_unload(RoomMotion(hass, entry, coordinator, entry.options.get(CONF_MOTION_SENSORS) or []).start())
     return True
-
-
-async def _options_updated(hass: HomeAssistant, entry: MemolumenConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: MemolumenConfigEntry) -> bool:
@@ -118,10 +110,10 @@ def _entries_for(hass: HomeAssistant, call: ServiceCall) -> list[MemolumenConfig
             raise ServiceValidationError("Kein Memolumen-Bilderrahmen eingerichtet")
         return loaded
     registry = dr.async_get(hass)
+    by_device = {d.id: e for e in loaded for d in dr.async_entries_for_config_entry(registry, e.entry_id)}
     result = []
     for device_id in device_ids:
-        device = registry.async_get(device_id)
-        entry = next((e for e in loaded if device and e.entry_id in device.config_entries), None)
+        entry = by_device.get(device_id)
         if entry is None:
             raise ServiceValidationError(f"Gerät {device_id} ist kein Memolumen-Bilderrahmen")
         result.append(entry)

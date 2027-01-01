@@ -1,6 +1,6 @@
 {
   "name": "Memolumen",
-  "homeassistant": "2025.3.0",
+  "homeassistant": "2025.8.0",
   "render_readme": true,
   "zip_release": false
 }

@@ -7,6 +7,9 @@ from typing import Any
 
 import aiohttp
 
+# Höchstdauer eines Aufrufs in Sekunden, einschließlich Wiederholung
+TIMEOUT = 15
+
 
 class MemolumenError(Exception):
     """Allgemeiner Fehler beim Zugriff auf Memolumen."""
@@ -14,6 +17,21 @@ class MemolumenError(Exception):
 
 class MemolumenAuthError(MemolumenError):
     """API-Token fehlt oder ist falsch."""
+
+
+class MemolumenConnectionError(MemolumenError):
+    """Rahmen nicht erreichbar: Verbindungsfehler oder Zeitüberschreitung."""
+
+
+class MemolumenNotFoundError(MemolumenError):
+    """HTTP 404 – diese Memolumen-Version kennt den Aufruf nicht."""
+
+
+def _is_disconnect(err: Exception) -> bool:
+    """Bestehende Verbindung abgerissen (kein gescheiterter Verbindungsaufbau, keine Zeitüberschreitung)?"""
+    if isinstance(err, aiohttp.ClientConnectorError):
+        return False
+    return isinstance(err, (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError, aiohttp.ClientPayloadError))
 
 
 class MemolumenApi:
@@ -29,24 +47,40 @@ class MemolumenApi:
     def url(self) -> str:
         return self._url
 
-    async def _request(self, method: str, path: str, body: dict[str, Any] | None = None) -> Any:
-        headers = {"Authorization": f"Bearer {self._token}"}
+    async def _request(self, method: str, path: str, body: dict[str, Any] | None = None, *, repeat: bool = False) -> Any:
+        """Anfrage an den Rahmen; repeat = bei einem Verbindungsabbruch einmal sofort wiederholen.
+
+        Der Rahmen schließt ruhende Verbindungen früher als aiohttp. Erwischt eine Anfrage eine solche Verbindung,
+        wiederholt aiohttp nur GET selbst, POST nicht. repeat daher nur für Aufrufe setzen, die doppelt ausgeführt
+        nichts ändern.
+        """
         try:
-            async with asyncio.timeout(15):
-                async with self._session.request(
-                    method, f"{self._url}{path}", json=body, headers=headers, ssl=self._ssl
-                ) as resp:
-                    if resp.status == 401:
-                        raise MemolumenAuthError("API-Token fehlt oder ist falsch")
-                    data = await resp.json(content_type=None)
-                    if resp.status >= 400:
-                        raise MemolumenError((data or {}).get("error") or f"HTTP {resp.status}")
-                    return data
-        except MemolumenError:
-            raise
-        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as err:
+            async with asyncio.timeout(TIMEOUT):
+                try:
+                    return await self._send(method, path, body)
+                except aiohttp.ClientError as err:
+                    if not repeat or not _is_disconnect(err):
+                        raise
+                return await self._send(method, path, body)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as err:
             detail = "Zeitüberschreitung (Tablet aus, im Standby oder Adresse falsch?)" if isinstance(err, asyncio.TimeoutError) else (str(err) or type(err).__name__)
-            raise MemolumenError(f"Memolumen nicht erreichbar: {detail}") from err
+            raise MemolumenConnectionError(f"Memolumen nicht erreichbar: {detail}") from err
+        except ValueError as err:
+            raise MemolumenError(f"Unerwartete Antwort von Memolumen: {err}") from err
+
+    async def _send(self, method: str, path: str, body: dict[str, Any] | None) -> Any:
+        headers = {"Authorization": f"Bearer {self._token}"}
+        async with self._session.request(
+            method, f"{self._url}{path}", json=body, headers=headers, ssl=self._ssl
+        ) as resp:
+            if resp.status == 401:
+                raise MemolumenAuthError("API-Token fehlt oder ist falsch")
+            if resp.status == 404:
+                raise MemolumenNotFoundError("Aufruf in dieser Memolumen-Version nicht vorhanden (HTTP 404)")
+            data = await resp.json(content_type=None)
+            if resp.status >= 400:
+                raise MemolumenError((data or {}).get("error") or f"HTTP {resp.status}")
+            return data
 
     async def state(self) -> dict[str, Any]:
         return await self._request("GET", "/api/ext/state")
@@ -83,10 +117,10 @@ class MemolumenApi:
         )
 
     async def motion(self) -> None:
-        await self._request("POST", "/api/ext/motion", {})
+        await self._request("POST", "/api/ext/motion", {}, repeat=True)
 
     async def set_motion_source(self, enabled: bool, sensors: list[str]) -> None:
-        await self._request("POST", "/api/ext/motion-source", {"enabled": enabled, "sensors": sensors})
+        await self._request("POST", "/api/ext/motion-source", {"enabled": enabled, "sensors": sensors}, repeat=True)
 
     async def set_schedule_full(self, schedule: dict[str, Any]) -> None:
         """{on, entries?, nightMode} – Memolumen 3.0.0+"""
