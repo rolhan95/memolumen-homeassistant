@@ -142,4 +142,4 @@ Not yet tested: version 2.1.0 with a real frame, a real doorbell ring via sensor
 
 ## Lizenz
 
-MIT – © 2026 Roland Hanz
+MIT – © 2026 rolhan95

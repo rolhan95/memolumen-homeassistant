@@ -36,7 +36,7 @@ class MemolumenEntity(CoordinatorEntity[MemolumenCoordinator]):
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, device_id)},
             name=f"Memolumen {name}".strip(),
-            manufacturer="Roland Hanz",
+            manufacturer="rolhan95",
             model="Memolumen Bilderrahmen",
             sw_version=version if isinstance(version, str) else None,
             configuration_url=coordinator.api.url + "/admin/",
