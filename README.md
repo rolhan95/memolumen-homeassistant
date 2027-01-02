@@ -1,5 +1,7 @@
 # Memolumen für Home Assistant
 
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rolhan95&repository=memolumen-homeassistant&category=integration)
+
 Integration für [Home Assistant](https://www.home-assistant.io/), die einen **Memolumen-Bilderrahmen** (digitaler Bilderrahmen für Windows-Tablets) direkt einbindet – ohne MQTT-Broker. Installation über [HACS](https://hacs.xyz/).
 
 *English summary below.*
@@ -11,6 +13,20 @@ Integration für [Home Assistant](https://www.home-assistant.io/), die einen **M
 - Adresse der Memolumen-Weboberfläche (z. B. `https://192.168.1.50:8443`) und der **API-Token** aus Memolumen (*Home Assistant → Steuerung per REST*)
 
 ## Installation
+
+**Am schnellsten mit den beiden Knöpfen** (HACS muss installiert sein):
+
+1. Repository in HACS öffnen, **Herunterladen** wählen und Home Assistant neu starten:
+
+   [![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=rolhan95&repository=memolumen-homeassistant&category=integration)
+
+2. Nach dem Neustart die Einrichtung starten:
+
+   [![Integration einrichten](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=memolumen)
+
+Beim ersten Mal fragt die Seite von „My Home Assistant“ nach der Adresse Ihres Home Assistant.
+
+Von Hand geht es so:
 
 1. In Home Assistant **HACS → ⋮ → Benutzerdefinierte Repositories** öffnen.
 2. `https://github.com/rolhan95/memolumen-homeassistant` eintragen, Typ **Integration**, hinzufügen.
