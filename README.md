@@ -6,6 +6,16 @@ Integration für [Home Assistant](https://www.home-assistant.io/), die einen **M
 
 *English summary below.*
 
+## Bilder
+
+Alle Bilder zeigen nachgebildete Geräte und Beispielwerte. Ein Klick vergrößert das Bild.
+
+<a href="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/dashboard.png"><img src="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/dashboard.png" alt="Dashboard mit Bildschirm, Helligkeit, Diashow-Tasten und Sensoren des Rahmens" width="860"></a>
+
+| Einrichtung | Gerät | Optionen |
+| :---: | :---: | :---: |
+| <a href="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/setup.png"><img src="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/setup.png" alt="Einrichtungsdialog mit Adresse, API-Token und Zertifikatsprüfung" width="270"></a> | <a href="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/device.png"><img src="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/device.png" alt="Geräteseite des Rahmens mit Bedienelementen und Sensoren" width="270"></a> | <a href="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/options.png"><img src="https://raw.githubusercontent.com/rolhan95/memolumen-homeassistant/main/docs/images/options.png" alt="Optionen mit Bewegungsmeldern sowie Betrieb und Zeitplan" width="270"></a> |
+
 ## Voraussetzungen
 
 - Memolumen **3.0.0 oder neuer** auf dem Tablet
